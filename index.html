@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<title>MS Quiz</title>
+
+<style>
+/* ===========================
+   テーマ変数
+=========================== */
+
+/* ライトモード */
+body.light {
+  --bg-main: #f5f5f5;
+  --bg-card: #ffffff;
+  --text-main: #222;
+  --text-sub: #555;
+
+  /* リンク色（ライトモードの青） */
+  --link-blue: #0066cc;
+  --link-blue-text: #0066cc;
+
+  --choice-bg: #ffffff;
+}
+
+/* ダークモード */
+body.dark {
+  --bg-main: #121212;
+  --bg-card: #1e1e1e;
+
+  /* テキストを明るく */
+  --text-main: #fafafa;
+  --text-sub: #d8d8d8;
+
+  /* 切り替えボタンの青（暗めのまま） */
+  --link-blue: #275c99;
+
+  --link-blue-text: #4f9be8;
+
+  --choice-bg: #1e1e1e;
+}
+
+/* ===========================
+   全体
+=========================== */
+
+body {
+  background: var(--bg-main);
+  color: var(--text-main);
+  transition: background 0.3s, color 0.3s;
+  margin: 0;
+  padding: 0;
+  font-family: sans-serif;
+}
+
+.page {
+  display: none;
+  padding: 20px;
+}
+
+.page:not(#page-home) {
+  padding-top: 60px;
+  padding-bottom: 60px;
+}
+
+/* ===========================
+   トップページヘッダー
+=========================== */
+
+.home-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.app-title {
+  font-size: 26px;
+  font-weight: bold;
+  margin: 0;
+  color: var(--text-main);
+}
+
+.theme-toggle {
+  padding: 6px 12px;
+  background: var(--link-blue);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+/* ===========================
+   トップページカード
+=========================== */
+
+.sheet-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.sheet-card {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-radius: 8px;
+  padding: 14px 18px;
+  max-width: 250px;
+  width: 100%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+@media (max-width: 600px) {
+  .sheet-card {
+    width: 100%;
+    padding: 16px 20px;
+  }
+  .sheet-title {
+    font-size: 18px !important;
+    padding: 12px 0 !important;
+  }
+  .sheet-stats div {
+    font-size: 15px !important;
+  }
+  .quiz-card {
+    margin: 0 14px;
+    padding: 20px 22px;
+  }
+  .quiz-question {
+    font-size: 20px !important;
+    line-height: 1.6 !important;
+  }
+  .quiz-choices button {
+    font-size: 18px !important;
+    padding: 14px !important;
+  }
+  .quiz-choices button.unknown-choice {
+    font-size: 18px !important;
+    padding: 14px !important;
+  }
+  .quiz-tips-inline {
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+  }
+  .quiz-next-link {
+    font-size: 17px !important;
+    padding: 14px !important;
+  }
+  .mistake-card {
+    padding: 16px 20px;
+  }
+}
+
+
+/* ===========================
+   sheet-title をボタン化（カード中央・幅いっぱい）
+=========================== */
+
+.sheet-title {
+  display: block;               /* ← 幅いっぱい */
+  width: 100%;                  /* ← カード幅に合わせる */
+  text-align: center;
+  padding: 10px 0;
+  background: var(--link-blue); /* ← テーマ切替ボタンと同じ色 */
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;            /* ← 太文字のまま */
+  color: #fff;                  /* ← ボタンなので白文字 */
+  border: none;
+  margin-bottom: 12px;          /* ← 統計との隙間 */
+  transition: opacity 0.2s;
+}
+
+.sheet-title:hover {
+  opacity: 0.85;
+}
+
+/* ===========================
+   stats & links
+=========================== */
+
+.sheet-stats div {
+  font-size: 14px;
+  margin-bottom: 4px;
+  color: var(--text-sub);
+}
+
+/* 「過去の間違いを見る」を右端揃え */
+.sheet-mistakes-link {
+  display: block;
+  text-align: right;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--link-blue-text);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ===========================
+   トップページへ戻るリンク（右上・右下）
+=========================== */
+
+.top-link-top {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  font-size: 14px;
+  color: var(--link-blue-text);
+  cursor: pointer;
+  text-decoration: underline;
+  z-index: 3000;
+}
+
+.top-link-bottom {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  font-size: 14px;
+  color: var(--link-blue-text);
+  cursor: pointer;
+  text-decoration: underline;
+  z-index: 3000;
+}
+
+/* ===========================
+   クイズ画面
+=========================== */
+
+.quiz-card {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-radius: 8px;
+  padding: 18px 20px;
+  margin: 0 10px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+.quiz-question {
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.quiz-choices button {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 10px;
+  font-size: 16px;
+  border-radius: 6px;
+  border: 1px solid #444;
+  background: var(--choice-bg);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: left;
+}
+
+.quiz-choices button.correct {
+  background: #2e7d32;
+  border-color: #1b5e20;
+  color: #fff;
+}
+
+.quiz-choices button.wrong {
+  background: #c62828;
+  border-color: #8e0000;
+  color: #fff;
+}
+
+.unknown-choice {
+  background: #f0f0f0 !important;
+  color: #333 !important;
+  border: 1px solid #b5b5b5 !important;
+}
+
+body.dark .unknown-choice {
+  background: #3a3a3a !important;
+  color: #fff !important;
+  border: 1px solid #555 !important;
+}
+
+.quiz-tips-inline {
+  margin: 6px 0 6px 0;
+  font-size: 14px;
+  color: var(--text-sub);
+  padding-left: 4px;
+}
+
+/* 「次へ」リンクを解説と揃える */
+.quiz-next-link {
+  display: block;          /* ← 幅100%にするため block */
+  width: 100%;             /* ← 選択肢ボタンと同じ幅 */
+  padding: 12px;           /* ← 押しやすい */
+  margin: 12px 0 12px 4px;
+
+  background: transparent; /* ← 完全透明 */
+  border: 1px solid transparent; /* ← 枠線も透明 */
+  border-radius: 6px;
+
+  color: var(--link-blue-text); /* ← リンク色のまま */
+  text-decoration: underline;
+  font-size: 15px;
+
+  cursor: pointer;
+}
+
+
+/* ===========================
+   Mistakes
+=========================== */
+
+.mistake-card {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+.mistake-question {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.mistake-answer,
+.mistake-tips,
+.mistake-date {
+  font-size: 14px;
+  margin-bottom: 6px;
+  color: var(--text-sub);
+}
+</style>
+
+</head>
+
+<body class="light">
+
+<!-- トップページ -->
+<div id="page-home" class="page">
+  <div class="home-header">
+    <h1 class="app-title">MS Quiz</h1>
+    <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()">ライト／ダーク切替</button>
+  </div>
+  <div id="sheet-list" class="sheet-list"></div>
+</div>
+
+<!-- クイズページ -->
+<div id="page-quiz" class="page">
+  <div class="top-link-top" onclick="goHome()">トップページへ</div>
+  <div class="top-link-bottom" onclick="goHome()">トップページへ</div>
+
+  <div class="quiz-card">
+    <div id="quiz-question" class="quiz-question"></div>
+    <div id="quiz-choices" class="quiz-choices"></div>
+  </div>
+</div>
+
+<!-- Mistakes ページ -->
+<div id="page-mistakes" class="page">
+  <div class="top-link-top" onclick="goHome()">トップページへ</div>
+  <div class="top-link-bottom" onclick="goHome()">トップページへ</div>
+
+  <div id="mistakes-list"></div>
+</div>
+
+<script>
+/* ============================================================
+   テーマ切替（トップページのみ表示）
+============================================================ */
+
+function setTheme(mode) {
+  document.body.classList.remove("light", "dark");
+  document.body.classList.add(mode);
+  localStorage.setItem("theme", mode);
+}
+
+function toggleTheme() {
+  const now = document.body.classList.contains("light") ? "dark" : "light";
+  setTheme(now);
+}
+
+/* ============================================================
+   データ定義
+============================================================ */
+
+const sheetDefs = [
+  { level: "3",  category: "ryakugo", title: "３級 - 英略語" },
+  { level: "2",  category: "ryakugo", title: "２級 - 英略語" },
+  { level: "j1", category: "ryakugo", title: "準１ - 英略語" },
+  { level: "j1", category: "kusuri",  title: "準１ - お薬" }
+];
+
+// ★ 実データをここに読み込む（GAS API）
+let allProblems = {};
+
+async function loadAllProblems() {
+  const url = "https://script.google.com/macros/s/AKfycbwdYextief-oJdLx7gzPl8cxKXYuTbNgcmm6T9H5sLkPeqOHx24PgEsMa_IYSw5WRVt/exec";
+  const res = await fetch(url);
+  return await res.json();
+}
+
+
+/* ============================================================
+   ローカルストレージ
+============================================================ */
+
+function loadLog(level, category) {
+  return JSON.parse(localStorage.getItem(`log_${level}_${category}`) || "{}");
+}
+
+function saveLog(level, category, log) {
+  localStorage.setItem(`log_${level}_${category}`, JSON.stringify(log));
+}
+
+/* ============================================================
+   stats 更新
+============================================================ */
+
+function updateStats(level, category, problemId, isCorrect) {
+  const log = loadLog(level, category);
+
+  if (!log[problemId]) {
+    log[problemId] = { attempts: 0, corrects: 0, last_date: null };
+  }
+
+  log[problemId].attempts++;
+  if (isCorrect) log[problemId].corrects++;
+
+  saveLog(level, category, log);
+}
+
+/* ============================================================
+   Mistakes 更新（最終誤答）
+============================================================ */
+
+function updateMistakes(level, category, problemId, isCorrect) {
+  const log = loadLog(level, category);
+
+  if (!log[problemId]) {
+    log[problemId] = { attempts: 0, corrects: 0, last_date: null };
+  }
+
+  log[problemId].last_date = isCorrect ? null : new Date().toISOString();
+
+  saveLog(level, category, log);
+}
+
+/* ============================================================
+   日付フォーマット（年なし）
+============================================================ */
+
+function formatMistakeDate(dateStr) {
+  const d = new Date(dateStr);
+  return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}時${d.getMinutes()}分${d.getSeconds()}秒`;
+}
+
+/* ============================================================
+   トップページ描画
+============================================================ */
+
+function renderSheetList() {
+  const container = document.getElementById('sheet-list');
+  container.innerHTML = '';
+
+  sheetDefs.forEach(def => {
+    const key = `${def.level}_${def.category}`;
+    const problems = allProblems[key] || [];
+    const log = loadLog(def.level, def.category);
+
+    const attempts = Object.values(log).reduce((s, r) => s + r.attempts, 0);
+    const corrects = Object.values(log).reduce((s, r) => s + r.corrects, 0);
+    const rounds = problems.length ? (corrects / problems.length) : 0;
+
+    const card = document.createElement('div');
+    card.className = 'sheet-card';
+
+    const title = document.createElement('div');
+    title.className = 'sheet-title';
+    title.textContent = def.title;
+    title.addEventListener('click', () => {
+      startQuiz(def.level, def.category, problems);
+      showPage('quiz');
+    });
+
+    const statsBox = document.createElement('div');
+    statsBox.className = 'sheet-stats';
+    statsBox.innerHTML = `
+      <div>▹ 問題数：${problems.length}</div>
+      <div>▹ 解答数：${attempts}</div>
+      <div>▹ 周回数：${rounds.toFixed(2)}周</div>
+    `;
+
+    const link = document.createElement('a');
+    link.className = 'sheet-mistakes-link';
+    link.textContent = '過去の間違いを見る';
+    link.addEventListener('click', () => {
+      renderMistakes(def.level, def.category, problems);
+      showPage('mistakes');
+    });
+
+    card.appendChild(title);
+    card.appendChild(statsBox);
+    card.appendChild(link);
+    container.appendChild(card);
+  });
+}
+
+/* ============================================================
+   Mistakes ページ
+============================================================ */
+
+function renderMistakes(level, category, problems) {
+  const container = document.getElementById('mistakes-list');
+  container.innerHTML = '';
+
+  const log = loadLog(level, category);
+
+  const mistakeProblems = problems
+    .map(p => {
+      const row = log[p.problem_id];
+      return row && row.last_date ? { ...p, last_date: row.last_date } : null;
+    })
+    .filter(x => x)
+    .sort((a, b) => new Date(b.last_date) - new Date(a.last_date));
+
+  if (mistakeProblems.length === 0) {
+    container.innerHTML = '<div>間違えた問題はありません。</div>';
+    return;
+  }
+
+  mistakeProblems.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'mistake-card';
+
+    card.innerHTML = `
+      <div class="mistake-question">問題：${p.question}</div>
+      <div class="mistake-answer">正解：${p.answer}</div>
+      <div class="mistake-tips">解説：${p.tips}</div>
+      <div class="mistake-date">最終誤答：${formatMistakeDate(p.last_date)}</div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+/* ============================================================
+   クイズ画面
+============================================================ */
+
+let currentLevel = null;
+let currentCategory = null;
+let currentProblems = [];
+let currentProblem = null;
+let recentCorrectGroups = [];
+let answered = false;
+let direction = null;
+
+function startQuiz(level, category, problems) {
+  currentLevel = level;
+  currentCategory = category;
+  currentProblems = problems;
+  recentCorrectGroups = [];
+  pickNextQuestion();
+}
+
+function injectCorrects(level, category) {
+  const log = loadLog(level, category);
+
+  currentProblems = currentProblems.map(p => {
+    const entry = log[p.problem_id];  // ← ID で照合
+    return {
+      ...p,
+      correct: entry ? entry.corrects : 0   // corrects を注入
+    };
+  });
+}
+
+function countGroupSizes(problems) {
+  const groupCounts = {};
+  problems.forEach(p => {
+    groupCounts[p.group] = (groupCounts[p.group] || 0) + 1;
+  });
+  return groupCounts;
+}
+
+function weightedRandomSelect(problems, groupCounts) {
+  const weights = problems.map(p => groupCounts[p.group] || 1);
+  const total = weights.reduce((a, b) => a + b, 0);
+
+  let r = Math.random() * total;
+
+  for (let i = 0; i < problems.length; i++) {
+    if (r < weights[i]) return problems[i];
+    r -= weights[i];
+  }
+  return problems[0]; // fallback
+}
+
+function pickNextQuestion() {
+  // --- 出題方向を決める（追加） ---
+  direction = Math.random() < 0.5 ? "QtoA" : "AtoQ";
+
+  // --- 0. correct を currentProblems に注入 ---
+  injectCorrects(currentLevel, currentCategory);
+
+  // --- 1. 直近9問の group を保持 ---
+  const avoidGroups = [...recentCorrectGroups];
+
+  // --- 2. correct 最小の問題群を抽出 ---
+  const getCorrect = p => p.correct ?? 0;
+
+  let minCorrect = Math.min(...currentProblems.map(getCorrect));
+
+  let candidates = currentProblems.filter(
+    p => getCorrect(p) === minCorrect
+  );
+
+  // --- 3. 直近9問の group を除外 ---
+  let filtered = candidates.filter(
+    p => !avoidGroups.includes(p.group)
+  );
+
+  // --- 4. 除外しすぎて 0 件なら、古い順に group を解除 ---
+  if (filtered.length === 0) {
+    for (let g of avoidGroups) {
+      filtered = candidates.filter(
+        p => !avoidGroups.includes(p.group) || p.group === g
+      );
+      if (filtered.length > 0) break;
+    }
+  }
+
+  // fallback（念のため）
+  if (filtered.length === 0) filtered = candidates;
+
+  // --- 5. group の問題数を重みにした重み付きランダム選択 ---
+  const groupCounts = countGroupSizes(currentProblems);
+  currentProblem = weightedRandomSelect(filtered, groupCounts);
+
+  showQuestion(currentProblem);
+}
+
+function showQuestion(p) {
+  answered = false;
+
+  const questionText = (direction === "QtoA") ? p.question : p.answer;
+  document.getElementById('quiz-question').textContent = questionText;
+
+
+  const box = document.getElementById('quiz-choices');
+  box.innerHTML = '';
+
+  const choices = generateChoices(
+    p,
+    currentProblems,
+    recentCorrectGroups
+  );
+
+  const btns = [];
+
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.textContent = c.text;
+    btn.dataset.correct = c.correct;
+    if (c.isUnknown) {
+      btn.classList.add('unknown-choice');
+      btn.dataset.unknown = "1";
+    }
+    box.appendChild(btn);
+    btns.push(btn);
+  });
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true;
+
+      const isCorrect = btn.dataset.correct === "1";
+
+      updateStats(currentLevel, currentCategory, p.problem_id, isCorrect);
+      updateMistakes(currentLevel, currentCategory, p.problem_id, isCorrect);
+
+      if (isCorrect) {
+        // ★ 正解したときだけ recentCorrectGroups を更新
+        recentCorrectGroups.push(p.group);
+        if (recentCorrectGroups.length > 9) recentCorrectGroups.shift();
+        btn.classList.add('correct');
+        btn.textContent = "○ " + btn.textContent;
+        showExplanationAndNext(btn, p.tips);
+
+      } else {
+        if (!btn.dataset.unknown) {
+          btn.classList.add('wrong');
+          btn.textContent = "× " + btn.textContent;
+        }
+
+        const correctBtn = btns.find(b => b.dataset.correct === "1");
+        correctBtn.classList.add('correct');
+        correctBtn.textContent = "○ " + correctBtn.textContent;
+
+        showExplanationAndNext(correctBtn, p.tips);
+      }
+
+      btns.forEach(b => b.disabled = true);
+    });
+  });
+}
+
+function showExplanationAndNext(correctButton, tipsText) {
+  document.querySelectorAll('.quiz-tips-inline, .quiz-next-link').forEach(el => el.remove());
+
+  const tips = document.createElement('div');
+  tips.className = 'quiz-tips-inline';
+  tips.textContent = tipsText;
+
+  const nextLink = document.createElement('div');
+  nextLink.className = 'quiz-next-link';
+  nextLink.textContent = '次の問題へ';
+  nextLink.addEventListener('click', () => {
+    pickNextQuestion();
+  });
+
+  correctButton.insertAdjacentElement('afterend', nextLink);
+  correctButton.insertAdjacentElement('afterend', tips);
+}
+
+function shuffle(arr) {
+  const a = arr.slice(); // 元の配列を壊さない
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateChoices(currentProblem, allProblems, recentCorrectGroups) {
+  // --- 1. 正解フィールドを direction に応じて決定 ---
+  const correctText = (direction === "QtoA")
+    ? currentProblem.answer
+    : currentProblem.question;
+
+  // 誤答候補のフィールド取得関数
+  const getText = (prob) =>
+    (direction === "QtoA") ? prob.answer : prob.question;
+
+  const correctGroup = currentProblem.group;
+
+  // --- 2. 誤答候補を抽出（group 除外 + recentGroups 除外） ---
+  let wrongPool = allProblems.filter(p =>
+    p.problem_id !== currentProblem.problem_id &&
+    p.group !== correctGroup &&
+    !recentCorrectGroups.includes(p.group)
+  );
+
+  // --- 3. group 重複禁止：group ごとに1つだけ残す ---
+  const seen = new Set();
+  wrongPool = wrongPool.filter(p => {
+    if (seen.has(p.group)) return false;
+    seen.add(p.group);
+    return true;
+  });
+
+  // --- 4. 誤答候補が4つ未満なら recentGroups を古い順に解除 ---
+  if (wrongPool.length < 4) {
+    for (let g of recentCorrectGroups) {
+      wrongPool = allProblems.filter(p =>
+        p.group !== correctGroup &&
+        (!recentCorrectGroups.includes(p.group) || p.group === g)
+      );
+
+      const seen2 = new Set();
+      wrongPool = wrongPool.filter(p => {
+        if (seen2.has(p.group)) return false;
+        seen2.add(p.group);
+        return true;
+      });
+
+      if (wrongPool.length >= 4) break;
+    }
+  }
+
+  // --- 5. 誤答4つをランダムに選ぶ ---
+  const selectedWrongs = shuffle(wrongPool).slice(0, 4);
+
+  // --- 6. 正解 + 誤答4 をまとめてシャッフル ---
+  const baseChoices = [
+    { text: correctText, correct: 1 },
+    ...selectedWrongs.map(p => ({
+      text: getText(p),
+      correct: 0
+    }))
+  ];
+
+  const shuffled = shuffle(baseChoices);
+
+  shuffled.push({ text: "分からない", correct: 0, isUnknown: true });
+
+  return shuffled;
+}
+
+/* ============================================================
+   ページ遷移（テーマ切替ボタンの表示制御）
+============================================================ */
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+  document.getElementById('page-' + id).style.display = 'block';
+
+  const themeBtn = document.getElementById('theme-toggle');
+  themeBtn.style.display = (id === 'home') ? 'inline-block' : 'none';
+}
+
+/* ============================================================
+   初期化
+============================================================ */
+
+function goHome() {
+  renderSheetList();   // ← 統計を再計算して描画
+  showPage('home');    // ← トップページへ戻る
+}
+
+async function initApp() {
+  const saved = localStorage.getItem("theme") || "light";
+  setTheme(saved);
+
+  // ★ 実データを読み込む（GAS API）
+  allProblems = await loadAllProblems();
+console.log(allProblems);
+  renderSheetList();
+  showPage('home');
+}
+
+initApp();
+
+</script>
+
+</body>
+</html>
